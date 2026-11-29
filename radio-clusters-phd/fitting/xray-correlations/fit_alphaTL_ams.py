@@ -1,0 +1,109 @@
+# first we will import the standard libraries - these contain 
+# useful routines that we can use later on:
+import numpy as np
+import pylab as pl  
+import scipy.optimize as so 
+
+
+
+# define a function:
+def fit_alpha():
+	
+	# The input file should have 8 columns: Cluster, redshift, V, T, Lx, v_err, t_err, l_err:
+	infile="datafile_CLUSTERS.txt"
+
+	# We will use a standard routine called "loadtxt" from the numpy library:
+	
+	# We need to skip the first column with no floating data:
+	# Skipping the first column which has the cluster's names:
+	data = np.loadtxt(infile, delimiter='\t\t', dtype=np.str, usecols = (1,2,3,4,5,6,7))
+	
+	print data
+
+	
+	# This creates a single array that has all of the data in it. 
+	# We can view the size of the array by doing:
+	print "Data array has dimensions:", data.shape
+
+	# We can extract each of the different columns:
+	
+		
+	z = data[:,0]
+	V = data[:,1]
+	T = data[:,2]
+	L = data[:,3]
+	v_err = data[:,4]
+	t_err = data[:,5]
+	l_err = data[:,6]
+
+
+	# We need to set the columns for missing data:
+	TL=[]
+	length=len(T)
+	for i in range(length):
+		if T[i] =='' or L[i] =='' or t_err[i] =='' or l_err[i] =='':
+			pass
+		else:
+			TL.append([T[i],L[i],t_err[i],l_err[i]])
+	
+	TL = np.array(TL, np.float)
+	print TL	
+			
+		
+	# Extracting only data for 2-Dimensions T-Lx:
+	pl.subplot(111)
+	pl.xlabel("T [KeV]")
+	pl.ylabel("L$_x$ [10$^{44}$ erg.s$^{-1}$]")
+	pl.scatter(TL[:,0],TL[:,1],c='r',marker='o')
+	pl.title("Simple Plot")
+	pl.show()	
+
+	# or we can plot T-Lx with error bars:
+	ax=pl.subplot(111)
+	pl.xlabel("Log T [KeV]")
+	pl.ylabel("Log L$_x$ [10$^{44}$ erg.s$^{-1}$]")	
+	pl.errorbar(TL[:,0], TL[:,1], xerr=TL[:,2], yerr=TL[:,3], c='r', linestyle = "")
+	pl.title("Plot with errors")
+	ax.set_xscale("log", nonposx='clip')
+	ax.set_yscale("log", nonposy='clip')
+
+	#pl.loglog()
+	pl.show()
+	
+	
+	# We want to fit a function to these data.
+	# First we need to define the function that we want to fit:
+	fit_func = lambda x, a, b: a*x**b
+	# To fit this function we can use many different routines from 
+	# the numpy or scipy libraries. 
+	# In this example we will use a least-squares fit. 
+	# We can make an initial guess at the parameters for our model:
+	p0=np.array([0.5,0.5])
+	# Now we need to call the fitting routine from the scipy library:
+	p1, pcov = so.curve_fit(fit_func, TL[:,0], TL[:,1], p0=p0, sigma=TL[:,3])
+	
+	print "The fitted parameters are:", p1
+	
+	# Now we can plot them over our data for T-Lx:
+	ax = pl.subplot(111)
+	pl.xlabel("Log T [KeV]")
+	pl.ylabel("Log L$_x$ [10$^{44}$ erg.s$^{-1}$]")
+	pl.errorbar(TL[:,0],TL[:,1],xerr=TL[:,2],yerr=TL[:,3],c='r',linestyle = "")
+	fitted_data = fit_func(TL[:,0],p1[0],p1[1])
+	pl.plot(TL[:,0],fitted_data,c='b')
+	pl.title("Data and Fit")
+	ax.set_xscale("log", nonposx='clip')
+	ax.set_yscale("log", nonposy='clip')
+
+	#pl.loglog()
+	pl.show()
+	
+			
+
+	return
+
+
+
+
+if __name__ == "__main__":
+	fit_alpha()
